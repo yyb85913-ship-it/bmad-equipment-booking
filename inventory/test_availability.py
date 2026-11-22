@@ -1,9 +1,12 @@
 from datetime import date, time
 
+from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from inventory.models import Equipment, Slot
+from inventory.models import Equipment, Slot, Student
 
 
 class AvailabilityTests(TestCase):
@@ -48,3 +51,27 @@ class AvailabilityTests(TestCase):
         response = self.client.get(reverse("availability"), {"date": "2027-02-30"})
         self.assertTrue(response.context["form"].errors["date"])
         self.assertNotContains(response, "Projector")
+
+
+    def test_query_count_stays_constant_when_available_equipment_increases(self):
+        user = get_user_model().objects.create_user(username="performance-student")
+        Student.objects.create(user=user, name="学生甲", class_name="甲班")
+        self.client.force_login(user)
+        url = reverse("availability")
+        params = {"date": self.date}
+
+        with CaptureQueriesContext(connection) as before:
+            response = self.client.get(url, params)
+        self.assertContains(response, "<section>", count=1)
+
+        for number in range(10):
+            equipment = Equipment.objects.create(name=f"Extra equipment {number}")
+            Slot.objects.create(
+                equipment=equipment, date=self.date, start=time(9), end=time(10)
+            )
+
+        with CaptureQueriesContext(connection) as after:
+            response = self.client.get(url, params)
+        self.assertContains(response, "<section>", count=11)
+        self.assertGreater(len(before), 0)
+        self.assertEqual(len(before), len(after))

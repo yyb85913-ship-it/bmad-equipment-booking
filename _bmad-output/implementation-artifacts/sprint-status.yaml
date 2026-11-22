@@ -1,16 +1,16 @@
 generated: 11-21-2026 17:24
-last_updated: 11-22-2026 16:46
+last_updated: 11-22-2026 16:53
 project: bmad-homework
 project_key: NOKEY
 tracking_system: file-system
 story_location: "_bmad-output/planning-artifacts/stories"
 
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-initialize-equipment-and-slots: done
   1-2-show-availability-by-date: done
   1-3-filter-occupied-slots: done
-  1-4-verify-query-performance: ready-for-dev
+  1-4-verify-query-performance: done
   epic-1-retrospective: optional
 
   epic-2: done
