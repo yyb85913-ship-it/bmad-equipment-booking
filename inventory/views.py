@@ -1,7 +1,7 @@
-from sqlite3 import SQLITE_CONSTRAINT_UNIQUE
+from sqlite3 import SQLITE_BUSY, SQLITE_CONSTRAINT_UNIQUE
 
 from django import forms
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Exists, OuterRef
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -65,5 +65,10 @@ def submit_reservation(request):
         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_CONSTRAINT_UNIQUE:
             raise
         return JsonResponse({"error": "时段已被占用，请刷新后重选"}, status=409)
+
+    except OperationalError as error:
+        if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_BUSY:
+            raise
+        return JsonResponse({"error": "请重试"}, status=503)
 
     return redirect("my-reservations")
