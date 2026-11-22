@@ -1,8 +1,9 @@
 from django import forms
+from django.db.models import Exists, OuterRef
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
-from inventory.models import Slot
+from inventory.models import OCCUPYING_STATUSES, Reservation, Slot
 
 
 class AvailabilityForm(forms.Form):
@@ -19,8 +20,12 @@ def availability(request):
     form = AvailabilityForm(request.GET or None)
     slots = ()
     if form.is_valid():
+        occupying = Reservation.objects.filter(
+            slot_id=OuterRef("pk"), status__in=OCCUPYING_STATUSES
+        )
         slots = (
             Slot.objects.filter(date=form.cleaned_data["date"])
+            .filter(~Exists(occupying))
             .select_related("equipment")
             .order_by("equipment__name", "equipment_id", "start", "end")
         )

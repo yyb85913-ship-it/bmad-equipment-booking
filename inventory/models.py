@@ -18,3 +18,48 @@ class Slot(models.Model):
                 name="slot_start_before_end",
             )
         ]
+
+
+class Student(models.Model):
+    user = models.OneToOneField("auth.User", on_delete=models.PROTECT)
+    name = models.CharField(max_length=100)
+    class_name = models.CharField(max_length=100)
+
+
+class ReservationStatus(models.TextChoices):
+    PENDING = "pending", "待审核"
+    APPROVED = "approved", "通过"
+    REJECTED = "rejected", "驳回"
+
+
+OCCUPYING_STATUSES = (ReservationStatus.PENDING, ReservationStatus.APPROVED)
+
+
+class Reservation(models.Model):
+    slot = models.ForeignKey(Slot, on_delete=models.PROTECT)
+    student = models.ForeignKey(Student, on_delete=models.PROTECT)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=8, choices=ReservationStatus, default=ReservationStatus.PENDING
+    )
+    reviewer = models.CharField(max_length=100, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slot"],
+                condition=models.Q(status__in=OCCUPYING_STATUSES),
+                name="one_occupying_reservation_per_slot",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status=ReservationStatus.PENDING, reviewer="")
+                    | (
+                        models.Q(status__in=[ReservationStatus.APPROVED, ReservationStatus.REJECTED])
+                        & ~models.Q(reviewer="")
+                    )
+                ),
+                name="reservation_reviewer_matches_status",
+            ),
+        ]
+        indexes = [models.Index(fields=["student", "submitted_at"])]

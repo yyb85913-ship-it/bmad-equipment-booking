@@ -1,0 +1,121 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 1,
+    "fields": {
+      "username": "availability-demo",
+      "password": "!",
+      "is_active": false
+    }
+  },
+  {
+    "model": "inventory.student",
+    "pk": 1,
+    "fields": {
+      "user": 1,
+      "name": "演示学生",
+      "class_name": "演示班"
+    }
+  },
+  {
+    "model": "inventory.equipment",
+    "pk": 101,
+    "fields": {
+      "name": "演示器材"
+    }
+  },
+  {
+    "model": "inventory.slot",
+    "pk": 101,
+    "fields": {
+      "equipment": 101,
+      "date": "2027-01-16",
+      "start": "09:00:00",
+      "end": "10:00:00"
+    }
+  },
+  {
+    "model": "inventory.slot",
+    "pk": 102,
+    "fields": {
+      "equipment": 101,
+      "date": "2027-01-16",
+      "start": "10:00:00",
+      "end": "11:00:00"
+    }
+  },
+  {
+    "model": "inventory.reservation",
+    "pk": 102,
+    "fields": {
+      "slot": 102,
+      "student": 1,
+      "submitted_at": "2027-01-01T01:00:00Z",
+      "status": "rejected",
+      "reviewer": "演示审核人"
+    }
+  },
+  {
+    "model": "inventory.slot",
+    "pk": 103,
+    "fields": {
+      "equipment": 101,
+      "date": "2027-01-16",
+      "start": "11:00:00",
+      "end": "12:00:00"
+    }
+  },
+  {
+    "model": "inventory.reservation",
+    "pk": 103,
+    "fields": {
+      "slot": 103,
+      "student": 1,
+      "submitted_at": "2027-01-01T01:00:00Z",
+      "status": "pending",
+      "reviewer": ""
+    }
+  },
+  {
+    "model": "inventory.slot",
+    "pk": 104,
+    "fields": {
+      "equipment": 101,
+      "date": "2027-01-16",
+      "start": "12:00:00",
+      "end": "13:00:00"
+    }
+  },
+  {
+    "model": "inventory.reservation",
+    "pk": 104,
+    "fields": {
+      "slot": 104,
+      "student": 1,
+      "submitted_at": "2027-01-01T01:00:00Z",
+      "status": "approved",
+      "reviewer": "演示审核人"
+    }
+  },
+  {
+    "model": "inventory.slot",
+    "pk": 105,
+    "fields": {
+      "equipment": 101,
+      "date": "2027-01-17",
+      "start": "09:00:00",
+      "end": "10:00:00"
+    }
+  },
+  {
+    "model": "inventory.reservation",
+    "pk": 105,
+    "fields": {
+      "slot": 105,
+      "student": 1,
+      "submitted_at": "2027-01-01T01:00:00Z",
+      "status": "pending",
+      "reviewer": ""
+    }
+  }
+]

@@ -24,6 +24,8 @@
           {% endfor %}
         </ul>
       </section>
+    {% empty %}
+      {% if form.cleaned_data.date %}<p>当天无可预约器材</p>{% endif %}
     {% endfor %}
   </main>
 </body>

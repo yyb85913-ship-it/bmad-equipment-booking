@@ -3,7 +3,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-development-only")
-INSTALLED_APPS = ["inventory"]
+INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes", "inventory"]
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
