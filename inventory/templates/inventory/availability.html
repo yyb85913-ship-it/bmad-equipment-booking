@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>查询可预约器材</title>
+</head>
+<body>
+  <main>
+    <h1>查询可预约器材</h1>
+    <form method="get" action="{% url 'availability' %}">
+      {{ form.date.label_tag }}
+      {{ form.date }}
+      <button type="submit">查询</button>
+      {{ form.date.errors }}
+    </form>
+    {% regroup slots by equipment as equipment_groups %}
+    {% for equipment, equipment_slots in equipment_groups %}
+      <section>
+        <h2>{{ equipment.name }}</h2>
+        <ul>
+          {% for slot in equipment_slots %}
+            <li>{{ slot.start|time:"H:i" }}–{{ slot.end|time:"H:i" }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  </main>
+</body>
+</html>
