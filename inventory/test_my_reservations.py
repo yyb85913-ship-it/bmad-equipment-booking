@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from inventory.models import Equipment, Reservation, Slot, Student
+from inventory.models import Equipment, Reservation, ReservationStatus, Slot, Student
 
 
 class MyReservationsTests(TestCase):
@@ -49,4 +49,10 @@ class MyReservationsTests(TestCase):
         self.assertQuerySetEqual(response.context["reservations"], [])
 
     def test_requires_student_session(self):
-        self.assertEqual(self.client.get(reverse("my-reservations")).status_code, 403)
+        for params in ({}, {"status": ReservationStatus.PENDING}, {"status": "unknown"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("my-reservations"), params)
+                self.assertEqual(response.status_code, 403)
+                self.assertNotContains(response, "A 的器材", status_code=403)
+                self.assertNotContains(response, "B 的器材", status_code=403)
+                self.assertIsNone(response.context)

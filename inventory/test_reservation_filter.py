@@ -36,6 +36,7 @@ class ReservationFilterTests(TestCase):
         self.assertQuerySetEqual(response.context["reservations"], expected)
         self.assertContains(response, "<li>", count=len(expected))
         self.assertNotContains(response, "学生乙")
+        self.assertNotContains(response, "乙班")
         self.assertNotContains(response, "乙的审核人")
 
     def test_ac1_default_and_explicit_all_include_all_own_records(self):
@@ -80,10 +81,39 @@ class ReservationFilterTests(TestCase):
         self.assertContains(response, '<option value="" selected>全部</option>', html=True)
         self.assertContains(response, "无效的审核状态，已显示全部本人预约")
 
-    def test_ac4_ignores_other_student_and_reservation_parameters(self):
-        response = self.client.get(self.url, {
-            "status": ReservationStatus.APPROVED,
-            "student_id": self.other_record.student_id,
-            "reservation_id": self.other_record.pk,
-        })
-        self.assert_filtered_list(response, self.own.filter(status=ReservationStatus.APPROVED))
+    def test_identity_parameters_do_not_change_results_for_any_filter(self):
+        for status in (None, *ReservationStatus.values, "unknown"):
+            if status in ReservationStatus.values:
+                reviewer = "" if status == ReservationStatus.PENDING else "乙的审核人"
+                Reservation.objects.filter(pk=self.other_record.pk).update(
+                    status=status, reviewer=reviewer
+                )
+            params = {} if status is None else {"status": status}
+            baseline = self.client.get(self.url, params)
+            expected = self.own
+            if status in ReservationStatus.values:
+                expected = expected.filter(status=status)
+            self.assert_filtered_list(baseline, expected)
+
+            for identity in (
+                {"student_id": self.other_record.student_id},
+                {"reservation_id": self.other_record.pk},
+                {
+                    "student_id": self.other_record.student_id,
+                    "reservation_id": self.other_record.pk,
+                },
+            ):
+                with self.subTest(status=status, identity=identity):
+                    response = self.client.get(self.url, {**params, **identity})
+                    self.assert_filtered_list(response, expected)
+                    self.assertEqual(response.content, baseline.content)
+
+    def test_availability_hides_other_students_reservation_information(self):
+        response = self.client.get(
+            reverse("availability"), {"date": self.other_record.slot.date}
+        )
+        self.assertContains(response, "10:00–11:00")
+        self.assertNotContains(response, "09:00–10:00")
+        for marker in ("学生乙", "乙班", "乙的审核人"):
+            with self.subTest(marker=marker):
+                self.assertNotContains(response, marker)
