@@ -20,7 +20,12 @@
         <h2>{{ equipment.name }}</h2>
         <ul>
           {% for slot in equipment_slots %}
-            <li>{{ slot.start|time:"H:i" }}–{{ slot.end|time:"H:i" }}</li>
+            <li>{{ slot.start|time:"H:i" }}–{{ slot.end|time:"H:i" }}{% if request.user.is_authenticated %}
+              <form method="post" action="{% url 'submit-reservation' %}">
+                {% csrf_token %}
+                <button type="submit" name="slot_id" value="{{ slot.pk }}">预约</button>
+              </form>
+            {% endif %}</li>
           {% endfor %}
         </ul>
       </section>

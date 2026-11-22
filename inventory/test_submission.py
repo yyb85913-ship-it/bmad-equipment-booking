@@ -1,30 +1,9 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.http import JsonResponse
-from django.middleware.csrf import get_token
-from django.test import Client, TestCase, override_settings
-from django.urls import path
-from django.views.decorators.http import require_POST
+from django.test import Client, TestCase
+from django.urls import reverse
 
-from inventory.models import Reservation, Slot, Student
-from inventory.submission import ReservationSubmissionForm, student_from_session
-
-
-@require_POST
-def validate_submission(request):
-    student = student_from_session(request)
-    form = ReservationSubmissionForm(request.POST)
-    if not form.is_valid():
-        return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
-    return JsonResponse({"student": student.pk, "slot": form.cleaned_data["slot_id"].pk})
-
-
-urlpatterns = [
-    path("test-token", lambda request: JsonResponse({"token": get_token(request)})),
-    path("test-validation", validate_submission),
-]
-
-
-@override_settings(ROOT_URLCONF=__name__)
+from inventory.models import Reservation, ReservationStatus, Slot, Student
 class SubmissionValidationTests(TestCase):
     fixtures = ["availability_demo"]
 
@@ -40,11 +19,18 @@ class SubmissionValidationTests(TestCase):
         self.client.force_login(self.user)
         self.initial_count = Reservation.objects.count()
 
+    def get_csrf_token(self):
+        response = self.client.get(reverse("availability"), {"date": self.slot.date})
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        return self.client.cookies[settings.CSRF_COOKIE_NAME].value
+
     def post(self, data, token=True):
         if token is True:
-            token = self.client.get("/test-token").json()["token"]
-        headers = {} if token is None else {"X-CSRFToken": token}
-        return self.client.post("/test-validation", data, headers=headers)
+            token = self.get_csrf_token()
+        return self.client.post(
+            reverse("submit-reservation"),
+            {**data, **({} if token is None else {"csrfmiddlewaretoken": token})},
+        )
 
     def test_ac1_rejects_missing_malformed_and_unknown_slot(self):
         for data in ({}, {"slot_id": "abc"}, {"slot_id": 999999}):
@@ -56,16 +42,43 @@ class SubmissionValidationTests(TestCase):
 
     def test_ac2_validates_slot_and_uses_session_student(self):
         response = self.post({"slot_id": self.slot.pk, "student_id": self.other.pk})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"student": self.student.pk, "slot": self.slot.pk})
+        self.assertRedirects(
+            response, reverse("my-reservations"), fetch_redirect_response=False
+        )
+        self.assertEqual(Reservation.objects.get(slot=self.slot).student, self.student)
+
+    def test_creates_pending_reservation_and_redirects_to_own_record(self):
+        response = self.post({"slot_id": self.slot.pk})
+        self.assertRedirects(
+            response, reverse("my-reservations"), fetch_redirect_response=False
+        )
+        self.assertEqual(Reservation.objects.count(), self.initial_count + 1)
+        reservation = Reservation.objects.get(slot=self.slot)
+        self.assertEqual(reservation.student, self.student)
+        self.assertEqual(reservation.status, ReservationStatus.PENDING)
+        self.assertIsNotNone(reservation.submitted_at)
+        self.assertEqual(reservation.reviewer, "")
+
+        listing = self.client.get(response["Location"])
+        self.assertContains(
+            listing,
+            "<li>演示器材 · 2027-01-16 · 09:00–10:00 · 待审核</li>",
+            html=True,
+        )
+        self.assertNotContains(listing, "10:00–11:00")
+        availability = self.client.get(reverse("availability"), {"date": self.slot.date})
+        self.assertNotContains(availability, "09:00–10:00")
+        self.assertContains(availability, "10:00–11:00")
 
     def test_ac3_rejects_anonymous_request_even_with_csrf(self):
+        token = self.get_csrf_token()
         self.client.logout()
-        self.assertEqual(self.post({"slot_id": self.slot.pk}).status_code, 403)
+        self.client.cookies[settings.CSRF_COOKIE_NAME] = token
+        self.assertEqual(self.post({"slot_id": self.slot.pk}, token=token).status_code, 403)
         self.assertEqual(Reservation.objects.count(), self.initial_count)
 
     def test_ac3_rejects_missing_and_invalid_csrf_for_logged_in_student(self):
-        valid_token = self.client.get("/test-token").json()["token"]
+        valid_token = self.get_csrf_token()
         for token in (None, "x" * len(valid_token)):
             with self.subTest(token=token):
                 self.assertEqual(

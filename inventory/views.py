@@ -1,10 +1,14 @@
+from sqlite3 import SQLITE_CONSTRAINT_UNIQUE
+
 from django import forms
+from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef
-from django.shortcuts import render
-from django.views.decorators.http import require_safe
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST, require_safe
 
 from inventory.models import OCCUPYING_STATUSES, Reservation, Slot
-from inventory.submission import student_from_session
+from inventory.submission import ReservationSubmissionForm, student_from_session
 
 
 class AvailabilityForm(forms.Form):
@@ -44,3 +48,22 @@ def my_reservations(request):
     return render(
         request, "inventory/my_reservations.html", {"reservations": reservations}
     )
+
+
+@require_POST
+def submit_reservation(request):
+    student = student_from_session(request)
+    form = ReservationSubmissionForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
+
+    try:
+        with transaction.atomic():
+            Reservation.objects.create(student=student, slot=form.cleaned_data["slot_id"])
+    except IntegrityError as error:
+        # The reservation table's only application-level unique constraint is on occupancy.
+        if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_CONSTRAINT_UNIQUE:
+            raise
+        return JsonResponse({"error": "时段已被占用，请刷新后重选"}, status=409)
+
+    return redirect("my-reservations")
