@@ -1,5 +1,5 @@
 generated: 11-21-2026 17:24
-last_updated: 11-22-2026 16:04
+last_updated: 11-22-2026 16:08
 project: bmad-homework
 project_key: NOKEY
 tracking_system: file-system
@@ -13,9 +13,9 @@ development_status:
   1-4-verify-query-performance: ready-for-dev
   epic-1-retrospective: optional
 
-  epic-2: backlog
+  epic-2: in-progress
   2-1-submit-reservation: ready-for-dev
-  2-2-validate-submission: ready-for-dev
+  2-2-validate-submission: in-progress
   2-3-prevent-duplicate-occupancy: ready-for-dev
   2-4-verify-concurrent-submissions: ready-for-dev
   epic-2-retrospective: optional
