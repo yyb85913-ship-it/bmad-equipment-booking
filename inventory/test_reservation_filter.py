@@ -1,0 +1,89 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from inventory.models import Reservation, ReservationStatus, Slot, Student
+
+
+class ReservationFilterTests(TestCase):
+    fixtures = ["availability_demo"]
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.student = Student.objects.get(user__username="availability-demo")
+        user = cls.student.user
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+
+        other_user = get_user_model().objects.create_user(username="student-b")
+        other = Student.objects.create(user=other_user, name="学生乙", class_name="乙班")
+        cls.other_record = Reservation.objects.create(
+            student=other,
+            slot=Slot.objects.get(pk=101),
+            status=ReservationStatus.APPROVED,
+            reviewer="乙的审核人",
+        )
+
+    def setUp(self):
+        self.client.force_login(self.student.user)
+        self.url = reverse("my-reservations")
+        self.own = Reservation.objects.filter(student=self.student).order_by(
+            "-submitted_at", "-pk"
+        )
+
+    def assert_filtered_list(self, response, expected):
+        self.assertEqual(response.status_code, 200)
+        self.assertQuerySetEqual(response.context["reservations"], expected)
+        self.assertContains(response, "<li>", count=len(expected))
+        self.assertNotContains(response, "学生乙")
+        self.assertNotContains(response, "乙的审核人")
+
+    def test_ac1_default_and_explicit_all_include_all_own_records(self):
+        self.assertEqual(self.own.count(), 4)
+        for params in ({}, {"status": ""}):
+            with self.subTest(params=params):
+                response = self.client.get(self.url, params)
+                self.assert_filtered_list(response, self.own)
+                self.assertContains(response, '<option value="" selected>全部</option>', html=True)
+
+    def test_ac1_filters_each_status_preserving_fields_and_selection(self):
+        for status, label in ReservationStatus.choices:
+            with self.subTest(status=status):
+                response = self.client.get(self.url, {"status": status})
+                expected = self.own.filter(status=status)
+                self.assertTrue(expected.exists())
+                self.assert_filtered_list(response, expected)
+                self.assertContains(
+                    response, f'<option value="{status}" selected>{label}</option>', html=True
+                )
+                for record in expected:
+                    slot = record.slot
+                    reviewer = f" · 审核人：{record.reviewer}" if record.reviewer else ""
+                    self.assertContains(
+                        response,
+                        f"<li>{slot.equipment.name} · {slot.date} · "
+                        f"{slot.start:%H:%M}–{slot.end:%H:%M} · {label} · "
+                        f"演示学生 · 演示班{reviewer}</li>",
+                        html=True,
+                    )
+
+    def test_ac2_empty_when_only_another_student_matches(self):
+        self.own.filter(status=ReservationStatus.APPROVED).delete()
+        self.assertTrue(Reservation.objects.filter(pk=self.other_record.pk).exists())
+        response = self.client.get(self.url, {"status": ReservationStatus.APPROVED})
+        self.assert_filtered_list(response, [])
+        self.assertContains(response, "没有符合该审核状态的预约记录")
+
+    def test_ac3_unknown_status_falls_back_to_all_own_records(self):
+        response = self.client.get(self.url, {"status": "unknown"})
+        self.assert_filtered_list(response, self.own)
+        self.assertContains(response, '<option value="" selected>全部</option>', html=True)
+        self.assertContains(response, "无效的审核状态，已显示全部本人预约")
+
+    def test_ac4_ignores_other_student_and_reservation_parameters(self):
+        response = self.client.get(self.url, {
+            "status": ReservationStatus.APPROVED,
+            "student_id": self.other_record.student_id,
+            "reservation_id": self.other_record.pk,
+        })
+        self.assert_filtered_list(response, self.own.filter(status=ReservationStatus.APPROVED))

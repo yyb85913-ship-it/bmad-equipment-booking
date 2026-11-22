@@ -8,12 +8,27 @@
 <body>
   <main>
     <h1>我的预约</h1>
+    <form method="get" action="{% url 'my-reservations' %}">
+      <label for="reservation-status">审核状态</label>
+      <select id="reservation-status" name="status">
+        <option value=""{% if not selected_status %} selected{% endif %}>全部</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">筛选</button>
+    </form>
+    {% if invalid_status %}
+    <p role="status">无效的审核状态，已显示全部本人预约</p>
+    {% endif %}
     {% if reservations %}
     <ul>
       {% for reservation in reservations %}
         <li>{{ reservation.slot.equipment.name }} · {{ reservation.slot.date|date:"Y-m-d" }} · {{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }} · {{ reservation.get_status_display }} · {{ reservation.student.name }} · {{ reservation.student.class_name }}{% if reservation.reviewer %} · 审核人：{{ reservation.reviewer }}{% endif %}</li>
       {% endfor %}
     </ul>
+    {% elif selected_status %}
+    <p>没有符合该审核状态的预约记录</p>
     {% else %}
     <p>暂无预约记录</p>
     {% endif %}

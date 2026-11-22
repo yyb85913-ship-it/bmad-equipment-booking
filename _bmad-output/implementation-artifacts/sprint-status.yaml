@@ -1,5 +1,5 @@
 generated: 11-21-2026 17:24
-last_updated: 11-22-2026 16:35
+last_updated: 11-22-2026 16:38
 project: bmad-homework
 project_key: NOKEY
 tracking_system: file-system
@@ -25,7 +25,7 @@ development_status:
   3-2-verify-seeded-review-results: done
   3-3-prevent-cross-student-access: ready-for-dev
   3-4-reproduce-acceptance-from-empty-database: ready-for-dev
-  3-5-filter-own-reservations-by-status: ready-for-dev
+  3-5-filter-own-reservations-by-status: done
   epic-3-retrospective: optional
 
 # 每轮按列表顺序由一人执行。故事 3.1 只维护一项整体状态。

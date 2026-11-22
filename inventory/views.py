@@ -7,7 +7,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
-from inventory.models import OCCUPYING_STATUSES, Reservation, Slot
+from inventory.models import OCCUPYING_STATUSES, Reservation, ReservationStatus, Slot
 from inventory.submission import ReservationSubmissionForm, student_from_session
 
 
@@ -45,8 +45,21 @@ def my_reservations(request):
         .select_related("slot__equipment", "student")
         .order_by("-submitted_at", "-pk")
     )
+    status = request.GET.get("status", "")
+    invalid_status = bool(status) and status not in ReservationStatus.values
+    if invalid_status:
+        status = ""
+    if status:
+        reservations = reservations.filter(status=status)
     return render(
-        request, "inventory/my_reservations.html", {"reservations": reservations}
+        request,
+        "inventory/my_reservations.html",
+        {
+            "reservations": reservations,
+            "status_choices": ReservationStatus.choices,
+            "selected_status": status,
+            "invalid_status": invalid_status,
+        },
     )
 
 

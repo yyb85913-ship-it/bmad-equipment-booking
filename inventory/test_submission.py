@@ -67,6 +67,7 @@ class SubmissionValidationTests(TestCase):
         self.assertEqual(reservation.reviewer, "")
 
         listing = self.client.get(response["Location"])
+        self.assertContains(listing, '<option value="" selected>全部</option>', html=True)
         self.assertContains(
             listing,
             "<li>演示器材 · 2027-01-16 · 09:00–10:00 · 待审核 · A · 1</li>",
