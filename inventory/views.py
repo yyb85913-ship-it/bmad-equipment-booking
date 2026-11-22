@@ -42,7 +42,7 @@ def my_reservations(request):
     student = student_from_session(request)
     reservations = (
         Reservation.objects.filter(student=student)
-        .select_related("slot__equipment")
+        .select_related("slot__equipment", "student")
         .order_by("-submitted_at", "-pk")
     )
     return render(

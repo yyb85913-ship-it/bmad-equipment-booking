@@ -69,7 +69,7 @@ class SubmissionValidationTests(TestCase):
         listing = self.client.get(response["Location"])
         self.assertContains(
             listing,
-            "<li>演示器材 · 2027-01-16 · 09:00–10:00 · 待审核</li>",
+            "<li>演示器材 · 2027-01-16 · 09:00–10:00 · 待审核 · A · 1</li>",
             html=True,
         )
         self.assertNotContains(listing, "10:00–11:00")
