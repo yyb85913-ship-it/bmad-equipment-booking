@@ -1,9 +1,15 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
 from django.urls import reverse
 
 from inventory.models import Reservation, ReservationStatus, Slot, Student
+
+
+OCCUPANCY_CASES = (ReservationStatus.PENDING, ReservationStatus.APPROVED)
+
+
 class SubmissionValidationTests(TestCase):
     fixtures = ["availability_demo"]
 
@@ -11,7 +17,8 @@ class SubmissionValidationTests(TestCase):
     def setUpTestData(cls):
         cls.user = get_user_model().objects.create_user(username="student-a")
         cls.student = Student.objects.create(user=cls.user, name="A", class_name="1")
-        cls.other = Student.objects.exclude(pk=cls.student.pk).get()
+        other_user = get_user_model().objects.create_user(username="student-b")
+        cls.other = Student.objects.create(user=other_user, name="B", class_name="1")
         cls.slot = Slot.objects.get(pk=101)
 
     def setUp(self):
@@ -90,3 +97,55 @@ class SubmissionValidationTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user(username="staff"))
         self.assertEqual(self.post({"slot_id": self.slot.pk}).status_code, 403)
         self.assertEqual(Reservation.objects.count(), self.initial_count)
+
+    def test_duplicate_submission_rejects_same_and_other_student(self):
+        self.assertEqual(self.post({"slot_id": self.slot.pk}).status_code, 302)
+        occupant = Reservation.objects.get(slot=self.slot)
+
+        for status in OCCUPANCY_CASES:
+            occupant.status = status
+            occupant.reviewer = "Reviewer" if status == ReservationStatus.APPROVED else ""
+            occupant.save(update_fields=["status", "reviewer"])
+            for student in (self.student, self.other):
+                with self.subTest(status=status, student=student.pk):
+                    self.client.force_login(student.user)
+                    response = self.post({"slot_id": self.slot.pk})
+                    self.assertEqual(response.status_code, 409)
+                    self.assertEqual(
+                        response.json()["error"], "时段已被占用，请刷新后重选"
+                    )
+                    self.assertEqual(list(Reservation.objects.filter(slot=self.slot)), [occupant])
+                    self.assertEqual(Reservation.objects.count(), self.initial_count + 1)
+
+    def test_rejected_history_is_preserved_when_submitting_again(self):
+        rejected = Reservation.objects.get(status=ReservationStatus.REJECTED)
+        second_rejected = Reservation.objects.create(
+            slot=rejected.slot,
+            student=self.other,
+            status=ReservationStatus.REJECTED,
+            reviewer="Reviewer",
+        )
+        response = self.post({"slot_id": rejected.slot_id})
+        self.assertRedirects(response, reverse("my-reservations"))
+        reservations = Reservation.objects.filter(slot=rejected.slot)
+        self.assertCountEqual(
+            reservations.filter(status=ReservationStatus.REJECTED),
+            [rejected, second_rejected],
+        )
+        self.assertEqual(reservations.get(status=ReservationStatus.PENDING).student, self.student)
+        self.assertEqual(reservations.count(), 3)
+
+    def test_database_rejects_second_occupying_record(self):
+        occupants = Reservation.objects.filter(status__in=OCCUPANCY_CASES)
+        self.assertEqual(set(occupants.values_list("status", flat=True)), set(OCCUPANCY_CASES))
+        for occupant in occupants:
+            for status in OCCUPANCY_CASES:
+                with self.subTest(existing=occupant.status, attempted=status):
+                    with self.assertRaises(IntegrityError), transaction.atomic():
+                        Reservation.objects.create(
+                            slot=occupant.slot,
+                            student=self.student,
+                            status=status,
+                            reviewer="Reviewer" if status == ReservationStatus.APPROVED else "",
+                        )
+                    self.assertEqual(list(occupants.filter(slot=occupant.slot)), [occupant])
