@@ -4,6 +4,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
 from inventory.models import OCCUPYING_STATUSES, Reservation, Slot
+from inventory.submission import student_from_session
 
 
 class AvailabilityForm(forms.Form):
@@ -30,3 +31,16 @@ def availability(request):
             .order_by("equipment__name", "equipment_id", "start", "end")
         )
     return render(request, "inventory/availability.html", {"form": form, "slots": slots})
+
+
+@require_safe
+def my_reservations(request):
+    student = student_from_session(request)
+    reservations = (
+        Reservation.objects.filter(student=student)
+        .select_related("slot__equipment")
+        .order_by("-submitted_at", "-pk")
+    )
+    return render(
+        request, "inventory/my_reservations.html", {"reservations": reservations}
+    )

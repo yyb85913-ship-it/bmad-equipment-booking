@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的预约</title>
+</head>
+<body>
+  <main>
+    <h1>我的预约</h1>
+    <ul>
+      {% for reservation in reservations %}
+        <li>{{ reservation.slot.equipment.name }} · {{ reservation.slot.date|date:"Y-m-d" }} · {{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }} · {{ reservation.get_status_display }}</li>
+      {% endfor %}
+    </ul>
+  </main>
+</body>
+</html>
