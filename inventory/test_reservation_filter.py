@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -106,7 +108,12 @@ class ReservationFilterTests(TestCase):
                 with self.subTest(status=status, identity=identity):
                     response = self.client.get(self.url, {**params, **identity})
                     self.assert_filtered_list(response, expected)
-                    self.assertEqual(response.content, baseline.content)
+                    # The logout form masks its CSRF token on every render.
+                    csrf_input = rb'(name="csrfmiddlewaretoken" value=")[^"]+"'
+                    self.assertEqual(
+                        re.sub(csrf_input, rb'\1"', response.content),
+                        re.sub(csrf_input, rb'\1"', baseline.content),
+                    )
 
     def test_availability_hides_other_students_reservation_information(self):
         response = self.client.get(

@@ -1,5 +1,5 @@
 generated: 11-21-2026 17:24
-last_updated: 11-22-2026 16:41
+last_updated: 11-22-2026 16:46
 project: bmad-homework
 project_key: NOKEY
 tracking_system: file-system
@@ -20,11 +20,11 @@ development_status:
   2-4-verify-concurrent-submissions: done
   epic-2-retrospective: optional
 
-  epic-3: in-progress
+  epic-3: done
   3-1-show-own-reservations: done
   3-2-verify-seeded-review-results: done
   3-3-prevent-cross-student-access: done
-  3-4-reproduce-acceptance-from-empty-database: ready-for-dev
+  3-4-reproduce-acceptance-from-empty-database: done
   3-5-filter-own-reservations-by-status: done
   epic-3-retrospective: optional
 

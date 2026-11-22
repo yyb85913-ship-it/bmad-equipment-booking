@@ -7,6 +7,13 @@
 </head>
 <body>
   <main>
+    <nav>
+      <a href="{% url 'availability' %}">查询可预约器材</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">退出登录</button>
+      </form>
+    </nav>
     <h1>我的预约</h1>
     <form method="get" action="{% url 'my-reservations' %}">
       <label for="reservation-status">审核状态</label>

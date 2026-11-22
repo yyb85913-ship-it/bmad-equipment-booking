@@ -40,3 +40,5 @@ TEMPLATES = [
         },
     }
 ]
+
+LOGIN_REDIRECT_URL = "availability"
