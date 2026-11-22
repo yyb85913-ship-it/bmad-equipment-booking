@@ -11,7 +11,7 @@
     {% if reservations %}
     <ul>
       {% for reservation in reservations %}
-        <li>{{ reservation.slot.equipment.name }} · {{ reservation.slot.date|date:"Y-m-d" }} · {{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }} · {{ reservation.get_status_display }} · {{ reservation.student.name }} · {{ reservation.student.class_name }}</li>
+        <li>{{ reservation.slot.equipment.name }} · {{ reservation.slot.date|date:"Y-m-d" }} · {{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }} · {{ reservation.get_status_display }} · {{ reservation.student.name }} · {{ reservation.student.class_name }}{% if reservation.reviewer %} · 审核人：{{ reservation.reviewer }}{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}
