@@ -36,6 +36,8 @@
 
 ### D-004 · 交付前评审，对 AI 建议的实质修改
 
+依据与证据　[FR-02](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#功能需求) · [ADR-03](architecture.md#adr-03-待审核即占位) · [原建议](evidence/chat/D-004-proposal.png) · [决定与浏览器验收](evidence/chat/D-004-decision-validation.png)
+
 原始会话时间（2026-11-22，北京时间）：18:38 发起评审，18:39 AI 推荐提交后提示，18:41 发出改为提交前提示的指令。随后报告 Edge 验收及 32 项测试通过。
 
 - **触发**　第一版待审核预约持续占位，课程演示版没有审批或撤回入口。
@@ -103,10 +105,14 @@
 
 ### D-013 · 写锁超时后重新查询当天
 
+依据与证据　[FR-06](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#功能需求) · [ADR-04](architecture.md#adr-04-数据库裁决并发提交) · [原建议](evidence/chat/D-012-D-015-proposal-1.png) · [决定与验收](evidence/chat/D-012-D-015-decision-validation.png) · [写锁测试](inventory/test_concurrency.py)
+
 - **AI 建议与取舍**　原推荐提供绑定旧时段的重试提交按钮。改为保留 HTTP 503，说明本次未创建预约，并只提供返回当天的 GET 链接。学生可先确认最新可用时段，流程无需额外重试表单。
 - **结果与验证**　独立连接持锁期间没有新增预约。释放锁后，从当天页面重选并提交成功，创建一条待审核记录。计为实质修改。
 
 ### D-014 · 空筛选结果提供清除入口
+
+依据与证据　[FR-04](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#功能需求) · [NFR-01](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#非功能需求) · [原建议](evidence/chat/D-012-D-015-proposal-2.png) · [决定与验收](evidence/chat/D-012-D-015-decision-validation.png) · [筛选测试](inventory/test_reservation_filter.py)
 
 - **AI 建议与取舍**　原推荐维持现状。改为空筛选结果提供「查看全部预约」，让学生一次操作恢复默认列表。
 - **结果与验证**　测试确认链接清除状态参数，恢复全部本人记录并保持学生隔离。计为实质修改。
@@ -120,6 +126,8 @@
 
 ### D-016 · 学生端以视觉统一为目标
 
+依据与证据　[FR-01、FR-02、FR-03](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#功能需求) · [原建议](evidence/chat/D-016-proposal.png) · [范围调整与双视口验收](evidence/chat/D-016-decision-validation.png)
+
 - **AI 建议与取舍**　原推荐为查询页增加器材名称快速查找并压缩结果行。交付评审改为视觉改版：以器材卡片组织查询结果，统一配色、字体层级、间距和按钮样式，并让本人预约页沿用共用样式。器材名称查找留待后续，以保持现有操作流程。
 - **结果与验证**　执行会话报告桌面三列、390px 单列，保留提交前提示。Edge 在 1280px 和 390px 验证无横向溢出、键盘焦点可见、查询、提交、跳转和状态筛选。全量 33 项通过，提交人确认截图达到预期。计为实质修改，依据是对原推荐的功能范围和主要验收目标的调整。
 
@@ -130,11 +138,15 @@
 
 ### D-018 · 桌面完整性能验收与窄屏高负载复测
 
+依据与证据　[NFR-02](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#非功能需求) · [原建议](evidence/chat/D-018-proposal.png) · [决定与验收](evidence/chat/D-018-decision-validation.png) · [复测报告](evidence/final-availability/README.md)
+
 - **AI 原建议**　最终版在桌面和窄屏各跑 20 次，分别按 19/20 判定。
 - **取舍与依据**　经 AI 协助评审，保留桌面完整 20 次及原达标线，以维持与改版前一致的计时口径。窄屏选显示 100 件器材的日期做 5 次针对性复测，并检查布局和焦点。任何一次超 2 秒或结果异常时再扩展到 20 次。计为对采样、判定和扩展条件的实质修改。
 - **结果与验证**　以 d65357f 加工作区改动为被测版本。桌面 20/20 达标，105.22–206.43 毫秒。窄屏 5/5 正确，117.30–223.51 毫秒，检查通过，未触发扩展。查询专项 4 项通过。[复测报告与复现命令](evidence/final-availability/README.md)
 
 ### D-019 · 将管理员审核和器材管理纳入交付扩展
+
+依据与证据　[FR-07、FR-08](_bmad-output/planning-artifacts/prds/prd-bmad-homework-2026-11-21/PRD.md#交付扩展--管理员端) · [ADR-08](architecture.md#adr-08-管理员权限与审核状态fr-07) · [ADR-09](architecture.md#adr-09-器材启停与预约校验fr-08) · [原范围建议](evidence/chat/D-016-proposal.png) · [故事 4.1](_bmad-output/planning-artifacts/stories/story-4-1.md) · [故事 4.2](_bmad-output/planning-artifacts/stories/story-4-2.md)
 
 - **AI 原建议**　维持第一版学生端范围，用预置数据展示审核结果，管理功能留待后续（D-017）。
 - **取舍与依据**　实际演示后，用户提出管理员应能处理新预约，并决定将审核和器材管理纳入交付扩展。先完成审核，再实现器材管理。两项功能合记为一次范围变更，计为实质修改。
@@ -143,6 +155,6 @@
 ## 待补原始会话
 
 - **产品简报和 PRD**。第一版 PRD 草案和确认已补录（D-008 至 D-011）。产品简报的早期讨论仍可归档。
-- **架构与排期**。需要 ADR-01 至 ADR-07 的 AI 原方案、备选、本人判断及理由，尤其是待审核占位和本人是否主动调整架构或排期。ADR 的「放弃」字段只证明存在设计备选。
-- **实验 A**。Y 组评审、AI 起草的处理指令及复核已补录（D-003）。X 组原始对话待归档。现场记录证明 X 修复秒精度并补同名器材测试，Y 补跨学生三态样本并保留重复参数取末值。本人是否否决或改写过具体 AI 建议待确认。[复盘](retrospective.md)
+- **架构与排期**。需要 ADR-01 至 ADR-07 的 AI 原方案、备选、本人判断及理由，尤其是本人是否主动调整架构或排期。待审核占位的原始讨论已补录于 D-007。ADR 的「放弃」字段只证明存在设计备选。
+- **实验 A**。Y 组评审、AI 起草的处理指令及复核已补录（D-003）。X、Y 首轮评审及复核截图已归档。[X 组评审](evidence/chat/experiment-a-x-review.png) · [X 组复核](evidence/chat/experiment-a-x-validation.png) · [Y 组评审](evidence/chat/experiment-a-y-review.png) · [Y 组复核](evidence/chat/experiment-a-y-validation.png)。现场记录证明 X 修复秒精度并补同名器材测试，Y 补跨学生三态样本并保留重复参数取末值。本人是否否决或改写过具体 AI 建议待确认。[复盘](retrospective.md)
 - **实验 B**。需要影响分析对话与本人两项确认原文，以补触发轮次并核对是否另有范围、排序或验收取舍。提交历史可核验落地结果。
