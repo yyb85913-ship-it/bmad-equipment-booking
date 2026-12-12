@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -42,9 +43,17 @@ class Reservation(models.Model):
     status = models.CharField(
         max_length=8, choices=ReservationStatus, default=ReservationStatus.PENDING
     )
-    reviewer = models.CharField(max_length=100, blank=True, default="")
+    reviewer = models.CharField(max_length=150, blank=True, default="")
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reviewed_reservations",
+    )
 
     class Meta:
+        permissions = [("review_reservation", "Can review reservations")]
         constraints = [
             models.UniqueConstraint(
                 fields=["slot"],

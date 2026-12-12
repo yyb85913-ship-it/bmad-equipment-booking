@@ -28,6 +28,9 @@ development_status:
   3-5-filter-own-reservations-by-status: done
   epic-3-retrospective: optional
 
+  epic-4: in-progress
+  4-1-review-reservations: done
+
 # 每轮按列表顺序由一人执行。故事 3.1 只维护一项整体状态。
 sprints:
   - sprint: 1
@@ -54,3 +57,8 @@ sprints:
       - story: 3-4-reproduce-acceptance-from-empty-database
       - story: 1-4-verify-query-performance
     pending_changes: "其余老师确认的变更待补入和排序"
+
+  - sprint: 3
+    goal: "交付扩展：管理员审核与器材管理"
+    sequence:
+      - story: 4-1-review-reservations
