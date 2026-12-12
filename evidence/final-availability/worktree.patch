@@ -1,0 +1,363 @@
+diff --git a/README.md b/README.md
+index dfe3a54..e1e4969 100644
+--- a/README.md
++++ b/README.md
+@@ -17,6 +17,8 @@ uv run --no-cache python manage.py seed_demo
+ uv run --no-cache python manage.py runserver 127.0.0.1:8014 --noreload
+ ```
+ 
++启动后先在当前 PowerShell 确认出现 `Starting development server at http://127.0.0.1:8014/`，再打开登录页。若提示端口已被占用，或在 Windows 上提示无权访问该端口，先检查是否已有旧服务在监听。若有，可在旧服务的终端按 Ctrl+C 停止它，再重跑最后一行启动命令。也可把最后一行的 `8014` 改成空闲端口（例如 `8017`），确认启动输出显示新端口，并将下文浏览器链接中的端口一并替换。只看到浏览器能打开旧地址，无法确认访问的是这次启动的新库。
++
+ 初始化应显示 100 件器材、1,000 条预约和两个学生账号。演示账号仅供本地使用。
+ 
+ | 学生 | 用户名 | 密码 |
+@@ -27,9 +29,17 @@ uv run --no-cache python manage.py runserver 127.0.0.1:8014 --noreload
+ ## 浏览器验收
+ 
+ 1. 打开[学生登录](http://127.0.0.1:8014/login)，用 A 登录。
+-2. 在[日期查询](http://127.0.0.1:8014/availability?date=2027-01-15)找到 **Equipment 001** 的 **09:00–10:00**，点击「预约」。
++2. 在[日期查询](http://127.0.0.1:8014/availability?date=2027-01-15)找到 **Equipment 001** 的 **09:00–10:00**。提交前先查看「预约」按钮旁的提示：「提交后，该时段会立即被占用。本演示版暂不支持审批或撤回，待审核预约不会自动释放。」确认后点击「预约」。
+ 3. 页面跳转到[我的预约](http://127.0.0.1:8014/my-reservations)。默认「全部」列表显示新建的待审核预约。切换到[待审核](http://127.0.0.1:8014/my-reservations?status=pending)仍能看到该记录。
+ 4. 可切换「通过」和「驳回」验证各自只显示相应状态。访问[未知状态](http://127.0.0.1:8014/my-reservations?status=unknown)可检查回退提示和全部本人记录。
+ 5. 在独立浏览器会话中用 B 登录，查看默认和「待审核」列表。两处均应看不到 A 在 2027-01-15 新增的记录。再次查询可用时段，该时段应已移除。
+ 
+ 要重新演示同一空闲时段，停止服务并从第一段命令重新启动，使用新库。
++
++## 个人分工
++
++本项目为个人课程作业。我负责确认需求、作出取舍、操作实验 A 和实验 B，并核对验收结果。
++
++## AI 使用声明
++
++本项目使用 Codex 协助起草指令、编写文档、实现代码和评审。实验 A 两组及项目其他阶段均使用 GPT-6.2 Sol（轻度）。
+diff --git a/inventory/templates/inventory/availability.html b/inventory/templates/inventory/availability.html
+index 4409d74..5aa0bf1 100644
+--- a/inventory/templates/inventory/availability.html
++++ b/inventory/templates/inventory/availability.html
+@@ -4,10 +4,11 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>查询可预约器材</title>
++  {% include "inventory/student_styles.html" %}
+ </head>
+ <body>
+-  <main>
+-    <nav>
++  <main class="student-shell availability-page">
++    <nav class="student-nav" aria-label="学生端导航">
+       {% if request.user.is_authenticated %}
+         <a href="{% url 'my-reservations' %}">我的预约</a>
+         <form method="post" action="{% url 'logout' %}">
+@@ -19,13 +20,14 @@
+       {% endif %}
+     </nav>
+     <h1>查询可预约器材</h1>
+-    <form method="get" action="{% url 'availability' %}">
++    <form class="query-controls" method="get" action="{% url 'availability' %}">
+       {{ form.date.label_tag }}
+       {{ form.date }}
+       <button type="submit">查询</button>
+       {{ form.date.errors }}
+     </form>
+     {% regroup slots by equipment as equipment_groups %}
++    <div class="equipment-grid">
+     {% for equipment, equipment_slots in equipment_groups %}
+       <section>
+         <h2>{{ equipment.name }}</h2>
+@@ -34,7 +36,8 @@
+             <li>{{ slot.start|time:"H:i" }}–{{ slot.end|time:"H:i" }}{% if request.user.is_authenticated %}
+               <form method="post" action="{% url 'submit-reservation' %}">
+                 {% csrf_token %}
+-                <button type="submit" name="slot_id" value="{{ slot.pk }}">预约</button>
++                <button type="submit" name="slot_id" value="{{ slot.pk }}" aria-describedby="reservation-notice-{{ slot.pk }}">预约</button>
++                <small id="reservation-notice-{{ slot.pk }}">提交后，该时段会立即被占用。本演示版暂不支持审批或撤回，待审核预约不会自动释放。</small>
+               </form>
+             {% endif %}</li>
+           {% endfor %}
+@@ -43,6 +46,7 @@
+     {% empty %}
+       {% if form.cleaned_data.date %}<p>当天无可预约器材</p>{% endif %}
+     {% endfor %}
++    </div>
+   </main>
+ </body>
+ </html>
+diff --git a/inventory/templates/inventory/my_reservations.html b/inventory/templates/inventory/my_reservations.html
+index 1ba3dce..d1a2ecd 100644
+--- a/inventory/templates/inventory/my_reservations.html
++++ b/inventory/templates/inventory/my_reservations.html
+@@ -4,10 +4,11 @@
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>我的预约</title>
++  {% include "inventory/student_styles.html" %}
+ </head>
+ <body>
+-  <main>
+-    <nav>
++  <main class="student-shell reservations-page">
++    <nav class="student-nav" aria-label="学生端导航">
+       <a href="{% url 'availability' %}">查询可预约器材</a>
+       <form method="post" action="{% url 'logout' %}">
+         {% csrf_token %}
+@@ -15,7 +16,7 @@
+       </form>
+     </nav>
+     <h1>我的预约</h1>
+-    <form method="get" action="{% url 'my-reservations' %}">
++    <form class="query-controls" method="get" action="{% url 'my-reservations' %}">
+       <label for="reservation-status">审核状态</label>
+       <select id="reservation-status" name="status">
+         <option value=""{% if not selected_status %} selected{% endif %}>全部</option>
+@@ -35,7 +36,7 @@
+       {% endfor %}
+     </ul>
+     {% elif selected_status %}
+-    <p>没有符合该审核状态的预约记录</p>
++    <p>没有符合该审核状态的预约记录。<a href="{% url 'my-reservations' %}">查看全部预约</a></p>
+     {% else %}
+     <p>暂无预约记录</p>
+     {% endif %}
+diff --git a/inventory/test_concurrency.py b/inventory/test_concurrency.py
+index db126d9..1b8cd2f 100644
+--- a/inventory/test_concurrency.py
++++ b/inventory/test_concurrency.py
+@@ -35,13 +35,14 @@ class ReservationConcurrencyTests(TransactionTestCase):
+             self.clients[1].cookies[settings.SESSION_COOKIE_NAME].value,
+         )
+ 
+-    def submit(self, client):
++    def submit(self, client, **headers):
+         return client.post(
+             reverse("submit-reservation"),
+             {
+                 "slot_id": self.slot.pk,
+                 "csrfmiddlewaretoken": client.cookies[settings.CSRF_COOKIE_NAME].value,
+             },
++            **headers,
+         )
+ 
+     def test_ac1_concurrent_submissions_have_one_winner_and_one_conflict(self):
+@@ -86,11 +87,21 @@ class ReservationConcurrencyTests(TransactionTestCase):
+                 response = self.submit(self.clients[0])
+                 self.assertEqual(response.status_code, 503)
+                 self.assertEqual(response.json(), {"error": "请重试"})
++                browser_response = self.submit(self.clients[0], HTTP_ACCEPT="text/html")
++                day_url = reverse("availability", query={"date": self.slot.date.isoformat()})
++                self.assertContains(browser_response, "本次未创建预约", status_code=503)
++                self.assertContains(
++                    browser_response, f'<a href="{day_url}">返回当天重新查询</a>',
++                    status_code=503, html=True,
++                )
++                self.assertNotContains(browser_response, "<form", status_code=503)
+                 self.assertFalse(Reservation.objects.exists())
+             finally:
+                 lock_holder.rollback()
+ 
+-        response = self.submit(self.clients[0])
++        day = self.clients[0].get(day_url)
++        self.assertContains(day, f'name="slot_id" value="{self.slot.pk}"')
++        response = self.submit(self.clients[0], HTTP_ACCEPT="text/html")
+         self.assertRedirects(response, reverse("my-reservations"), fetch_redirect_response=False)
+         self.assertEqual(Reservation.objects.count(), 1)
+         reservation = Reservation.objects.get(slot=self.slot)
+diff --git a/inventory/test_reservation_filter.py b/inventory/test_reservation_filter.py
+index 1e574ab..8721409 100644
+--- a/inventory/test_reservation_filter.py
++++ b/inventory/test_reservation_filter.py
+@@ -76,6 +76,10 @@ class ReservationFilterTests(TestCase):
+         response = self.client.get(self.url, {"status": ReservationStatus.APPROVED})
+         self.assert_filtered_list(response, [])
+         self.assertContains(response, "没有符合该审核状态的预约记录")
++        self.assertContains(response, f'<a href="{self.url}">查看全部预约</a>', html=True)
++        cleared = self.client.get(self.url)
++        self.assert_filtered_list(cleared, self.own)
++        self.assertContains(cleared, '<option value="" selected>全部</option>', html=True)
+ 
+     def test_ac3_unknown_status_falls_back_to_all_own_records(self):
+         response = self.client.get(self.url, {"status": "unknown"})
+diff --git a/inventory/test_submission.py b/inventory/test_submission.py
+index 98daa68..cb47faa 100644
+--- a/inventory/test_submission.py
++++ b/inventory/test_submission.py
+@@ -31,12 +31,13 @@ class SubmissionValidationTests(TestCase):
+         self.assertContains(response, 'name="csrfmiddlewaretoken"')
+         return self.client.cookies[settings.CSRF_COOKIE_NAME].value
+ 
+-    def post(self, data, token=True):
++    def post(self, data, token=True, **headers):
+         if token is True:
+             token = self.get_csrf_token()
+         return self.client.post(
+             reverse("submit-reservation"),
+             {**data, **({} if token is None else {"csrfmiddlewaretoken": token})},
++            **headers,
+         )
+ 
+     def test_ac1_rejects_missing_malformed_and_unknown_slot(self):
+@@ -150,3 +151,20 @@ class SubmissionValidationTests(TestCase):
+                             reviewer="Reviewer" if status == ReservationStatus.APPROVED else "",
+                         )
+                     self.assertEqual(list(occupants.filter(slot=occupant.slot)), [occupant])
++
++    def test_browser_conflict_links_back_to_validated_slot_date(self):
++        self.assertEqual(self.post({"slot_id": self.slot.pk}).status_code, 302)
++        self.client.force_login(self.other.user)
++        response = self.post(
++            {"slot_id": self.slot.pk, "date": "2027-01-01"}, HTTP_ACCEPT="text/html"
++        )
++        self.assertContains(response, "时段已被占用", status_code=409)
++        day_url = reverse("availability", query={"date": self.slot.date.isoformat()})
++        self.assertContains(
++            response, f'<a href="{day_url}">返回当天重选</a>',
++            status_code=409, html=True,
++        )
++        day = self.client.get(day_url)
++        self.assertNotContains(day, "09:00–10:00")
++        self.assertContains(day, "10:00–11:00")
++        self.assertEqual(Reservation.objects.filter(slot=self.slot).count(), 1)
+diff --git a/inventory/views.py b/inventory/views.py
+index cf91f33..5db708d 100644
+--- a/inventory/views.py
++++ b/inventory/views.py
+@@ -5,6 +5,7 @@ from django.db import IntegrityError, OperationalError, transaction
+ from django.db.models import Exists, OuterRef
+ from django.http import JsonResponse
+ from django.shortcuts import redirect, render
++from django.urls import reverse
+ from django.views.decorators.http import require_POST, require_safe
+ 
+ from inventory.models import OCCUPYING_STATUSES, Reservation, ReservationStatus, Slot
+@@ -70,18 +71,35 @@ def submit_reservation(request):
+     if not form.is_valid():
+         return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
+ 
++    slot = form.cleaned_data["slot_id"]
+     try:
+         with transaction.atomic():
+-            Reservation.objects.create(student=student, slot=form.cleaned_data["slot_id"])
++            Reservation.objects.create(student=student, slot=slot)
+     except IntegrityError as error:
+         # The reservation table's only application-level unique constraint is on occupancy.
+         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_CONSTRAINT_UNIQUE:
+             raise
+-        return JsonResponse({"error": "时段已被占用，请刷新后重选"}, status=409)
++        return reservation_failure(request, slot, status=409, message="时段已被占用，请刷新后重选")
+ 
+     except OperationalError as error:
+         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_BUSY:
+             raise
+-        return JsonResponse({"error": "请重试"}, status=503)
++        return reservation_failure(request, slot, status=503, message="请重试")
+ 
+     return redirect("my-reservations")
++
++
++def reservation_failure(request, slot, *, status, message):
++    if request.get_preferred_type(["application/json", "text/html"]) != "text/html":
++        return JsonResponse({"error": message}, status=status)
++
++    return render(
++        request,
++        "inventory/reservation_failure.html",
++        {
++            "message": "本次未创建预约" if status == 503 else "时段已被占用",
++            "return_label": "返回当天重新查询" if status == 503 else "返回当天重选",
++            "return_url": reverse("availability", query={"date": slot.date.isoformat()}),
++        },
++        status=status,
++    )
+diff --git a/scripts/check_availability_performance.py b/scripts/check_availability_performance.py
+index 21568be..3ca2e9b 100644
+--- a/scripts/check_availability_performance.py
++++ b/scripts/check_availability_performance.py
+@@ -10,10 +10,19 @@ from playwright.sync_api import sync_playwright
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--base-url", default="http://127.0.0.1:8015")
++    parser.add_argument("--width", type=int)
++    parser.add_argument("--height", type=int)
++    parser.add_argument("--long-list-smoke", action="store_true")
+     args = parser.parse_args()
++    if (args.width is None) != (args.height is None):
++        parser.error("--width and --height must be supplied together")
++    viewport = {"width": args.width, "height": args.height} if args.width else None
++    days = [15] * 5 if args.long_list_smoke else range(1, 21)
++    required = 5 if args.long_list_smoke else 19
+     with sync_playwright() as playwright:
+         browser = playwright.chromium.launch(channel="msedge", headless=True)
+-        page = browser.new_page()
++        page = browser.new_page(viewport=viewport) if viewport else browser.new_page()
++        print(f"Viewport: {page.viewport_size}")
+         print(f"Microsoft Edge {browser.version}")
+         page.goto(f"{args.base_url}/login")
+         page.locator('[name="username"]').fill("student-a")
+@@ -25,7 +34,7 @@ def main():
+         normal_count = 0
+         within_limit = 0
+         print("date,elapsed_ms,normal,expected_equipment,shown_equipment")
+-        for day in range(1, 21):
++        for day in days:
+             date_value = date(2027, 1, day).isoformat()
+             if day <= 10:
+                 expected_names = [
+@@ -62,9 +71,57 @@ def main():
+             normal_count += normal
+             within_limit += normal and elapsed_ms <= 2000
+             print(f"{date_value},{elapsed_ms:.2f},{normal},{len(expected_names)},{len(shown)}")
+-        print(f"normal={normal_count}/20, normal_within_2000ms={within_limit}/20")
++        print(
++            f"normal={normal_count}/{len(days)}, "
++            f"normal_within_2000ms={within_limit}/{len(days)}"
++        )
++        usability_ok = True
++        if args.long_list_smoke:
++            usability_ok = check_long_list(page)
++        if args.long_list_smoke and (within_limit < required or not usability_ok):
++            print("Expand to 20 queries using the same viewport without --long-list-smoke.")
+         browser.close()
+-    return 0 if within_limit >= 19 and normal_count == 20 else 1
++    return 0 if within_limit >= required and usability_ok else 1
++
++
++def check_long_list(page):
++    card = page.locator("main section").filter(
++        has=page.get_by_role("heading", name="Equipment 099", exact=True)
++    )
++    button = card.get_by_role("button", name="预约", exact=True)
++    notice = card.get_by_text(
++        "提交后，该时段会立即被占用。本演示版暂不支持审批或撤回，待审核预约不会自动释放。",
++        exact=True,
++    )
++    no_overflow = page.evaluate("document.documentElement.scrollWidth <= innerWidth")
++    controls_found = button.count() == 1 and notice.count() == 1
++    focus_visible = False
++    if controls_found:
++        button.scroll_into_view_if_needed()
++        button.focus()
++        page.keyboard.press("Shift+Tab")
++        page.keyboard.press("Tab")
++        focus_visible = button.evaluate(
++            """element => {
++                const style = getComputedStyle(element);
++                return document.activeElement === element &&
++                    element.matches(':focus-visible') &&
++                    style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
++            }"""
++        )
++        controls_found = (
++            button.is_visible() and notice.is_visible() and notice.evaluate(
++                """element => {
++                    const box = element.getBoundingClientRect();
++                    return box.top >= 0 && box.bottom <= innerHeight;
++                }"""
++            )
++        )
++    print(
++        f"Equipment 099 button and notice visible={controls_found}, "
++        f"keyboard focus visible={focus_visible}, no horizontal overflow={no_overflow}"
++    )
++    return controls_found and focus_visible and no_overflow
+ 
+ 
+ if __name__ == "__main__":

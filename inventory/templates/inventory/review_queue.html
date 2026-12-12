@@ -4,27 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>审核预约</title>
+  {% include "inventory/student_styles.html" %}
 </head>
 <body>
-  <main>
-    <form method="post" action="{% url 'logout' %}">
+  <main class="student-shell management-page">
+    <nav class="student-nav" aria-label="管理端导航">
+      <strong>器材预约系统</strong>
+      <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
       <button type="submit">退出登录</button>
-    </form>
+      </form>
+    </nav>
     <h1>待审核预约</h1>
+    <div class="management-list">
     {% for reservation in pending %}
-      <section>
-        <h2>{{ reservation.slot.equipment.name }}</h2>
-        <p>{{ reservation.slot.date|date:"Y-m-d" }} · {{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }} · {{ reservation.student.name }} · {{ reservation.student.class_name }}</p>
-        <form method="post" action="{% url 'review-reservation' reservation.pk %}">
+      <section class="panel management-card">
+        <div class="card-heading">
+          <h2>{{ reservation.slot.equipment.name }}</h2>
+          <span class="status-label">待审核</span>
+        </div>
+        <dl class="review-details">
+          <div><dt>日期</dt><dd>{{ reservation.slot.date|date:"Y-m-d" }}</dd></div>
+          <div><dt>时段</dt><dd>{{ reservation.slot.start|time:"H:i" }}–{{ reservation.slot.end|time:"H:i" }}</dd></div>
+          <div><dt>申请人</dt><dd>{{ reservation.student.name }} · {{ reservation.student.class_name }}</dd></div>
+        </dl>
+        <form class="card-actions" method="post" action="{% url 'review-reservation' reservation.pk %}">
           {% csrf_token %}
           <button type="submit" name="status" value="approved">通过</button>
-          <button type="submit" name="status" value="rejected">驳回</button>
+          <button class="button-danger" type="submit" name="status" value="rejected">驳回</button>
         </form>
       </section>
     {% empty %}
-      <p>暂无待审核预约</p>
+      <p class="panel empty-panel">暂无待审核预约</p>
     {% endfor %}
+    </div>
   </main>
 </body>
 </html>

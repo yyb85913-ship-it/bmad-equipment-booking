@@ -5,6 +5,7 @@ from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Exists, F, OuterRef
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
 from inventory.models import Equipment, OCCUPYING_STATUSES, Reservation, ReservationStatus
@@ -84,11 +85,27 @@ def submit_reservation(request):
         # The reservation table's only application-level unique constraint is on occupancy.
         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_CONSTRAINT_UNIQUE:
             raise
-        return JsonResponse({"error": "时段已被占用，请刷新后重选"}, status=409)
+        return reservation_failure(request, slot, status=409, message="时段已被占用，请刷新后重选")
 
     except OperationalError as error:
         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_BUSY:
             raise
-        return JsonResponse({"error": "请重试"}, status=503)
+        return reservation_failure(request, slot, status=503, message="请重试")
 
     return redirect("my-reservations")
+
+
+def reservation_failure(request, slot, *, status, message):
+    if request.get_preferred_type(["application/json", "text/html"]) != "text/html":
+        return JsonResponse({"error": message}, status=status)
+
+    return render(
+        request,
+        "inventory/reservation_failure.html",
+        {
+            "message": "本次未创建预约" if status == 503 else "时段已被占用",
+            "return_label": "返回当天重新查询" if status == 503 else "返回当天重选",
+            "return_url": reverse("availability", query={"date": slot.date.isoformat()}),
+        },
+        status=status,
+    )

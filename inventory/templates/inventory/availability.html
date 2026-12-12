@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>查询可预约器材</title>
+  {% include "inventory/student_styles.html" %}
 </head>
 <body>
-  <main>
-    <nav>
+  <main class="student-shell availability-page">
+    <nav class="student-nav" aria-label="学生端导航">
       {% if request.user.is_authenticated %}
         <a href="{% url 'my-reservations' %}">我的预约</a>
         <form method="post" action="{% url 'logout' %}">
@@ -19,13 +20,14 @@
       {% endif %}
     </nav>
     <h1>查询可预约器材</h1>
-    <form method="get" action="{% url 'availability' %}">
+    <form class="query-controls" method="get" action="{% url 'availability' %}">
       {{ form.date.label_tag }}
       {{ form.date }}
       <button type="submit">查询</button>
       {{ form.date.errors }}
     </form>
     {% regroup slots by equipment as equipment_groups %}
+    <div class="equipment-grid">
     {% for equipment, equipment_slots in equipment_groups %}
       <section>
         <h2>{{ equipment.name }}</h2>
@@ -34,7 +36,8 @@
             <li>{{ slot.start|time:"H:i" }}–{{ slot.end|time:"H:i" }}{% if request.user.is_authenticated %}
               <form method="post" action="{% url 'submit-reservation' %}">
                 {% csrf_token %}
-                <button type="submit" name="slot_id" value="{{ slot.pk }}">预约</button>
+                <button type="submit" name="slot_id" value="{{ slot.pk }}" aria-describedby="reservation-notice-{{ slot.pk }}">预约</button>
+                <small id="reservation-notice-{{ slot.pk }}">提交后，该时段会立即被占用。待审核预约不能自行撤回或自动释放。管理员驳回后，器材启用且时段尚未开始时可重新预约。</small>
               </form>
             {% endif %}</li>
           {% endfor %}
@@ -43,6 +46,7 @@
     {% empty %}
       {% if form.cleaned_data.date %}<p>当天无可预约器材</p>{% endif %}
     {% endfor %}
+    </div>
   </main>
 </body>
 </html>

@@ -1,0 +1,11 @@
+HEAD: d65357f0beeadec33fbb841f2b5a92f6c0b6cbfe
+Database: final-perf-0fe07e73-1562-40d5-8ae2-1c343dbd6cad.sqlite3
+OS: Microsoft Windows NT 10.0.26200.0
+SHA256 997283384EDF4D1824DEE4E1D3ED2B3261B41696A4EDED4AA377AC03562354C0 inventory/templates/inventory/student_styles.html
+SHA256 3F57AF00945AB7898EF4C268DC5480ED0AF047E35F53F72E1EBFE7F3A4E956F7 inventory/templates/inventory/reservation_failure.html
+uv 0.13.9 (6b2d39dcc 2026-11-17 x86_64-pc-windows-msvc)
+9 objects imported automatically (use -v 2 for details).
+
+3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+Django 5.2.19 SQLite 3.50.4 Playwright 1.65.2
+Equipment 100 Reservations 1000

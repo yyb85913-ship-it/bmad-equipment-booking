@@ -188,3 +188,42 @@ class EquipmentManagementTests(TransactionTestCase):
                 self.assertEqual(Reservation.objects.count(), 0 if disable_first else 1)
                 self.equipment.refresh_from_db()
                 self.assertFalse(self.equipment.is_active)
+
+    def test_create_with_first_slot_is_visible_and_bookable(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(self.list_url, {
+            "name": "New projector", "date": self.day, "start": "13:00", "end": "14:00",
+        })
+        self.assertRedirects(response, self.list_url)
+        slot = Slot.objects.get(equipment__name="New projector")
+        self.client.force_login(self.student_user)
+        self.assertContains(self.client.get(reverse("availability"), {"date": self.day}), "New projector")
+        self.assertEqual(self.client.post(self.submit_url, {"slot_id": slot.pk}).status_code, 302)
+
+    def test_incomplete_or_invalid_first_slot_creates_nothing(self):
+        self.client.force_login(self.manager)
+        for fields in (
+            {"date": self.day, "start": "13:00"},
+            {"date": self.day, "start": "14:00", "end": "13:00"},
+            {"date": self.day - timedelta(days=2), "start": "13:00", "end": "14:00"},
+        ):
+            with self.subTest(fields=fields):
+                response = self.client.post(self.list_url, {"name": "Invalid projector", **fields})
+                self.assertEqual(response.status_code, 400)
+                self.assertFalse(Equipment.objects.filter(name="Invalid projector").exists())
+
+    def test_add_slot_after_creation_enforces_role_and_rejects_overlap(self):
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(self.list_url, {"name": "New projector"}).status_code, 302)
+        equipment = Equipment.objects.get(name="New projector")
+        url = reverse("add-equipment-slot", args=[equipment.pk])
+        self.assertContains(self.client.get(self.list_url), "尚未配置时段")
+        payload = {"date": self.day, "start": "13:00", "end": "14:00"}
+        self.client.force_login(self.student_user)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url, payload).status_code, 403)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(url, payload).status_code, 302)
+        response = self.client.post(url, {**payload, "start": "13:30"})
+        self.assertContains(response, "已有时段重叠", status_code=400)
+        self.assertEqual(Slot.objects.filter(equipment=equipment).count(), 1)

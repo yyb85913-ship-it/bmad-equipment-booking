@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>审核未完成</title>
+  {% include "inventory/student_styles.html" %}
 </head>
 <body>
-  <main>
-    <h1>{{ message }}</h1>
-    <a href="{% url 'review-queue' %}">返回待审核列表</a>
+  <main class="login-shell">
+    <section class="panel result-card">
+      <h1>{{ message }}</h1>
+      <a href="{% url 'review-queue' %}">返回待审核列表</a>
+    </section>
   </main>
 </body>
 </html>

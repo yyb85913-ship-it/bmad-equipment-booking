@@ -4,25 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>管理器材</title>
+  {% include "inventory/student_styles.html" %}
 </head>
 <body>
-  <main>
-    <form method="post" action="{% url 'logout' %}">
+  <main class="student-shell management-page">
+    <nav class="student-nav" aria-label="管理端导航">
+      <strong>器材预约系统</strong>
+      <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
       <button type="submit">退出登录</button>
-    </form>
+      </form>
+    </nav>
     <h1>管理器材</h1>
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-    <form method="post" action="{% url 'manage-equipment' %}">
+    {% if error %}<p class="feedback-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="query-controls creation-form" method="post" action="{% url 'manage-equipment' %}">
       {% csrf_token %}
-      {{ form.as_p }}
+      {{ form.non_field_errors }}
+      <p>{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</p>
+      <fieldset class="slot-fields">
+        <legend>首个预约时段（可选）</legend>
+        <div class="slot-inputs">
+          <p>{{ form.date.label_tag }}{{ form.date }}{{ form.date.errors }}</p>
+          <p>{{ form.start.label_tag }}{{ form.start }}{{ form.start.errors }}</p>
+          <p>{{ form.end.label_tag }}{{ form.end }}{{ form.end.errors }}</p>
+        </div>
+      </fieldset>
       <button type="submit">新增器材</button>
     </form>
+    <div class="management-list">
     {% for item in equipment %}
-      <section>
-        <h2>{{ item.name }}</h2>
-        <p>器材 ID {{ item.pk }} · {% if item.is_active %}启用{% else %}停用{% endif %}</p>
-        <form method="post" action="{% url 'update-equipment' item.pk %}">
+      <section class="panel management-card">
+        <div class="card-heading">
+          <h2>{{ item.name }}</h2>
+          <span class="status-label {% if item.is_active %}status-active{% else %}status-inactive{% endif %}">{% if item.is_active %}启用{% else %}停用{% endif %}</span>
+        </div>
+        <p class="equipment-id">器材 ID {{ item.pk }}</p>
+        {% if not item.has_slots %}
+          <p>器材已新增，尚未配置时段，学生暂不可预约。</p>
+        {% endif %}
+        <p><a href="{% url 'add-equipment-slot' item.pk %}">添加时段</a></p>
+        <div class="equipment-actions">
+        <form class="rename-form field-stack" method="post" action="{% url 'update-equipment' item.pk %}">
           {% csrf_token %}
           <label for="equipment-{{ item.pk }}">器材名称</label>
           <input id="equipment-{{ item.pk }}" name="name" value="{{ item.name }}" maxlength="100" required>
@@ -31,15 +53,17 @@
         <form method="post" action="{% url 'update-equipment' item.pk %}">
           {% csrf_token %}
           {% if item.is_active %}
-            <button type="submit" name="action" value="disable">停用</button>
+            <button class="button-danger" type="submit" name="action" value="disable">停用</button>
           {% else %}
             <button type="submit" name="action" value="restore">恢复</button>
           {% endif %}
         </form>
+        </div>
       </section>
     {% empty %}
-      <p>暂无器材</p>
+      <p class="panel empty-panel">暂无器材</p>
     {% endfor %}
+    </div>
   </main>
 </body>
 </html>

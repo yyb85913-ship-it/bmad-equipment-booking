@@ -35,13 +35,14 @@ class ReservationConcurrencyTests(TransactionTestCase):
             self.clients[1].cookies[settings.SESSION_COOKIE_NAME].value,
         )
 
-    def submit(self, client):
+    def submit(self, client, **headers):
         return client.post(
             reverse("submit-reservation"),
             {
                 "slot_id": self.slot.pk,
                 "csrfmiddlewaretoken": client.cookies[settings.CSRF_COOKIE_NAME].value,
             },
+            **headers,
         )
 
     def test_ac1_concurrent_submissions_have_one_winner_and_one_conflict(self):
@@ -86,11 +87,21 @@ class ReservationConcurrencyTests(TransactionTestCase):
                 response = self.submit(self.clients[0])
                 self.assertEqual(response.status_code, 503)
                 self.assertEqual(response.json(), {"error": "请重试"})
+                browser_response = self.submit(self.clients[0], HTTP_ACCEPT="text/html")
+                day_url = reverse("availability", query={"date": self.slot.date.isoformat()})
+                self.assertContains(browser_response, "本次未创建预约", status_code=503)
+                self.assertContains(
+                    browser_response, f'<a href="{day_url}">返回当天重新查询</a>',
+                    status_code=503, html=True,
+                )
+                self.assertNotContains(browser_response, "<form", status_code=503)
                 self.assertFalse(Reservation.objects.exists())
             finally:
                 lock_holder.rollback()
 
-        response = self.submit(self.clients[0])
+        day = self.clients[0].get(day_url)
+        self.assertContains(day, f'name="slot_id" value="{self.slot.pk}"')
+        response = self.submit(self.clients[0], HTTP_ACCEPT="text/html")
         self.assertRedirects(response, reverse("my-reservations"), fetch_redirect_response=False)
         self.assertEqual(Reservation.objects.count(), 1)
         reservation = Reservation.objects.get(slot=self.slot)

@@ -1,0 +1,93 @@
+<style>
+  :root {
+    color-scheme: light;
+    --navy: #143454;
+    --navy-hover: #0c253f;
+    --ink: #182b40;
+    --muted: #475b70;
+    --line: #d7e1ec;
+    --surface: #fff;
+    --ground: #f3f6fa;
+    --focus: #1d64ba;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-size: 1rem; line-height: 1.6; }
+  .student-shell { max-width: 76rem; margin-inline: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem; }
+  .student-nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  a { color: var(--navy); text-underline-offset: .2em; }
+  .student-nav a { font-weight: 700; padding-block: .4rem; }
+  h1 { color: var(--navy); margin: 1.4rem 0 1rem; font-size: clamp(1.75rem, 3.3vw, 2.5rem); line-height: 1.2; letter-spacing: -.025em; }
+  h2 { color: var(--navy); margin: 0; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+  button, input, select { font: inherit; }
+  button, input, select { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .8rem; }
+  input, select { min-width: 0; max-width: 100%; background: var(--surface); color: var(--ink); }
+  button { background: var(--navy); border-color: var(--navy); color: white; cursor: pointer; font-weight: 650; white-space: nowrap; }
+  button:hover { background: var(--navy-hover); }
+  .student-nav button { background: var(--surface); border-color: var(--line); color: var(--navy); }
+  .student-nav button:hover { background: #e8eff8; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .query-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--surface);
+  }
+  .query-controls label { color: var(--navy); font-weight: 650; }
+  .query-controls .errorlist { flex-basis: 100%; margin: 0; color: #9b2530; }
+  .equipment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .9rem; }
+  .equipment-grid section { min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: .75rem; background: var(--surface); padding: 1rem; }
+  .equipment-grid ul, .reservations-page > ul { list-style: none; margin: 0; padding: 0; }
+  .equipment-grid li { border-top: 1px solid var(--line); margin-top: .65rem; padding-top: .6rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .equipment-grid li form { display: flex; align-items: flex-start; gap: .65rem; margin-top: .45rem; }
+  .equipment-grid small { font-size: .875rem; color: var(--muted); font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
+  .equipment-grid > p, .reservations-page > p { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; margin: 0 0 1rem; padding: .9rem 1rem; }
+  .reservations-page > ul { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+  .reservations-page li { padding: .75rem 1rem; overflow-wrap: anywhere; }
+  .reservations-page li + li { border-top: 1px solid var(--line); }
+
+  .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+  .login-shell { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; }
+  .login-card, .result-card { width: min(100%, 29rem); padding: clamp(1.4rem, 6vw, 2.5rem); box-shadow: 0 1rem 3rem #1434540e; }
+  .login-brand { margin: 0; color: var(--muted); font-weight: 650; }
+  .login-card h1, .result-card h1 { margin: .35rem 0 1.5rem; }
+  .login-card form p, .field-stack { display: grid; gap: .4rem; }
+  .login-card form p { margin: 0 0 1rem; }
+  .login-card label, .field-stack label { font-weight: 650; }
+  .login-card input:not([type="hidden"]), .login-card button { width: 100%; }
+  .login-card input:not([type="hidden"]) { min-height: 3rem; border-color: #a6b8cc; }
+  .feedback-error, .login-card .errorlist, .creation-form .errorlist {
+    color: #862731; background: #fff3f4; border: 1px solid #edc6cb; border-radius: .5rem;
+    padding: .65rem .9rem; overflow-wrap: anywhere;
+  }
+  .login-card .errorlist, .creation-form .errorlist { list-style: none; }
+  .result-card a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem .8rem; border-radius: .5rem; background: var(--navy); color: white; font-weight: 650; }
+  .result-card a:hover { background: var(--navy-hover); }
+  .management-page .student-nav strong { color: var(--navy); }
+  .management-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .9rem; }
+  .management-card, .empty-panel { padding: 1rem; }
+  .card-heading, .card-actions, .equipment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+  .card-heading { justify-content: space-between; }
+  .status-label { flex: none; padding: .18rem .65rem; border-radius: 999px; background: #eaf1f9; color: var(--navy); font-size: .875rem; font-weight: 700; }
+  .status-active { background: #e8f3ee; color: #215443; }
+  .status-inactive { background: #f3e9ea; color: #862731; }
+  .review-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .75rem; padding: .75rem 0; margin: .65rem 0; border-block: 1px solid var(--line); }
+  .review-details dt, .equipment-id { color: var(--muted); font-size: .875rem; }
+  .review-details dd { margin: .12rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+  .button-danger { background: #fff; color: #862731; border-color: #c98189; }
+  .button-danger:hover { background: #fff3f4; }
+  .creation-form { align-items: end; }
+  .creation-form p { display: grid; gap: .4rem; margin: 0; }
+  .equipment-actions { align-items: end; }
+  .rename-form { flex: 1 1 14rem; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; }
+  .rename-form label { grid-column: 1 / -1; }
+  .empty-panel { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+  .slot-fields { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem .75rem; }
+  .slot-inputs { display: flex; flex-wrap: wrap; gap: .65rem; }
+</style>

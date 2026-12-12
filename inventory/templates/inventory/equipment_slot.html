@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>添加预约时段</title>
+  {% include "inventory/student_styles.html" %}
+</head>
+<body>
+  <main class="student-shell">
+    <nav class="student-nav"><a href="{% url 'manage-equipment' %}">返回器材管理</a></nav>
+    <h1>添加预约时段</h1>
+    <p>{{ item.name }} · 器材 ID {{ item.pk }}</p>
+    <form class="query-controls creation-form" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">保存时段</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -76,6 +76,10 @@ class ReservationFilterTests(TestCase):
         response = self.client.get(self.url, {"status": ReservationStatus.APPROVED})
         self.assert_filtered_list(response, [])
         self.assertContains(response, "没有符合该审核状态的预约记录")
+        self.assertContains(response, f'<a href="{self.url}">查看全部预约</a>', html=True)
+        cleared = self.client.get(self.url)
+        self.assert_filtered_list(cleared, self.own)
+        self.assertContains(cleared, '<option value="" selected>全部</option>', html=True)
 
     def test_ac3_unknown_status_falls_back_to_all_own_records(self):
         response = self.client.get(self.url, {"status": "unknown"})

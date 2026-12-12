@@ -31,12 +31,13 @@ class SubmissionValidationTests(TestCase):
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         return self.client.cookies[settings.CSRF_COOKIE_NAME].value
 
-    def post(self, data, token=True):
+    def post(self, data, token=True, **headers):
         if token is True:
             token = self.get_csrf_token()
         return self.client.post(
             reverse("submit-reservation"),
             {**data, **({} if token is None else {"csrfmiddlewaretoken": token})},
+            **headers,
         )
 
     def test_ac1_rejects_missing_malformed_and_unknown_slot(self):
@@ -150,3 +151,20 @@ class SubmissionValidationTests(TestCase):
                             reviewer="Reviewer" if status == ReservationStatus.APPROVED else "",
                         )
                     self.assertEqual(list(occupants.filter(slot=occupant.slot)), [occupant])
+
+    def test_browser_conflict_links_back_to_validated_slot_date(self):
+        self.assertEqual(self.post({"slot_id": self.slot.pk}).status_code, 302)
+        self.client.force_login(self.other.user)
+        response = self.post(
+            {"slot_id": self.slot.pk, "date": "2027-01-01"}, HTTP_ACCEPT="text/html"
+        )
+        self.assertContains(response, "时段已被占用", status_code=409)
+        day_url = reverse("availability", query={"date": self.slot.date.isoformat()})
+        self.assertContains(
+            response, f'<a href="{day_url}">返回当天重选</a>',
+            status_code=409, html=True,
+        )
+        day = self.client.get(day_url)
+        self.assertNotContains(day, "09:00–10:00")
+        self.assertContains(day, "10:00–11:00")
+        self.assertEqual(Reservation.objects.filter(slot=self.slot).count(), 1)

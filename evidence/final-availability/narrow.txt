@@ -1,0 +1,10 @@
+Viewport: {'width': 390, 'height': 844}
+Microsoft Edge 158.0.4370.61
+date,elapsed_ms,normal,expected_equipment,shown_equipment
+2027-01-15,223.51,True,100,100
+2027-01-15,117.30,True,100,100
+2027-01-15,127.11,True,100,100
+2027-01-15,139.54,True,100,100
+2027-01-15,142.01,True,100,100
+normal=5/5, normal_within_2000ms=5/5
+Equipment 099 button and notice visible=True, keyboard focus visible=True, no horizontal overflow=True

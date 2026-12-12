@@ -3,17 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>学生登录</title>
+  <title>登录</title>
+  {% include "inventory/student_styles.html" %}
 </head>
 <body>
-  <main>
-    <h1>学生登录</h1>
-    <form method="post" action="{% url 'login' %}">
-      {% csrf_token %}
-      {{ form.as_p }}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      <button type="submit">登录</button>
-    </form>
+  <main class="login-shell">
+    <section class="panel login-card" aria-labelledby="login-heading">
+      <p class="login-brand">器材预约系统</p>
+      <h1 id="login-heading">登录</h1>
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit">登录</button>
+      </form>
+    </section>
   </main>
 </body>
 </html>
