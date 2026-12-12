@@ -4,6 +4,10 @@ from django.db import models
 
 class Equipment(models.Model):
     name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        permissions = [("manage_equipment", "Can manage equipment")]
 
 
 class Slot(models.Model):

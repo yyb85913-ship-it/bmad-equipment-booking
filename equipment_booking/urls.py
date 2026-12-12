@@ -1,10 +1,13 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
+from inventory.equipment_management import equipment_list, update_equipment
 from inventory.review import review_queue, review_reservation
 from inventory.views import availability, my_reservations, submit_reservation
 
 urlpatterns = [
+    path("management/equipment", equipment_list, name="manage-equipment"),
+    path("management/equipment/<int:equipment_id>", update_equipment, name="update-equipment"),
     path("management/reservations", review_queue, name="review-queue"),
     path(
         "management/reservations/<int:reservation_id>/review",

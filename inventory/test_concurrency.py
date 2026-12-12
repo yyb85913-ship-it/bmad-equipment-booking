@@ -45,21 +45,21 @@ class ReservationConcurrencyTests(TransactionTestCase):
         )
 
     def test_ac1_concurrent_submissions_have_one_winner_and_one_conflict(self):
-        ready_to_insert = Barrier(2)
+        ready_to_lock = Barrier(2)
 
         def submit_concurrently(client):
-            insert_connections = []
+            writer_connections = []
 
-            def synchronize_insert(execute, sql, params, many, context):
-                if sql.startswith('INSERT INTO "inventory_reservation"'):
-                    insert_connections.append(context["connection"].connection)
-                    ready_to_insert.wait(timeout=10)
+            def synchronize_write(execute, sql, params, many, context):
+                if sql.startswith('UPDATE "inventory_equipment"'):
+                    writer_connections.append(context["connection"].connection)
+                    ready_to_lock.wait(timeout=10)
                 return execute(sql, params, many, context)
 
             try:
-                with connection.execute_wrapper(synchronize_insert):
+                with connection.execute_wrapper(synchronize_write):
                     response = self.submit(client)
-                return response, insert_connections[0]
+                return response, writer_connections[0]
             finally:
                 connections.close_all()
 

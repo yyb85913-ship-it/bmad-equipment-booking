@@ -2,12 +2,13 @@ from sqlite3 import SQLITE_BUSY, SQLITE_CONSTRAINT_UNIQUE
 
 from django import forms
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, F, OuterRef
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
-from inventory.models import OCCUPYING_STATUSES, Reservation, ReservationStatus, Slot
+from inventory.models import Equipment, OCCUPYING_STATUSES, Reservation, ReservationStatus
+from inventory.eligibility import eligible_slots
 from inventory.submission import ReservationSubmissionForm, student_from_session
 
 
@@ -29,7 +30,7 @@ def availability(request):
             slot_id=OuterRef("pk"), status__in=OCCUPYING_STATUSES
         )
         slots = (
-            Slot.objects.filter(date=form.cleaned_data["date"])
+            eligible_slots().filter(date=form.cleaned_data["date"])
             .filter(~Exists(occupying))
             .select_related("equipment")
             .order_by("equipment__name", "equipment_id", "start", "end")
@@ -70,9 +71,15 @@ def submit_reservation(request):
     if not form.is_valid():
         return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
 
+    slot = form.cleaned_data["slot_id"]
     try:
         with transaction.atomic():
-            Reservation.objects.create(student=student, slot=form.cleaned_data["slot_id"])
+            # Take the SQLite writer lock before re-reading eligibility.
+            # Management changes take the same writer lock and cannot interleave.
+            Equipment.objects.filter(pk=slot.equipment_id).update(is_active=F("is_active"))
+            if not eligible_slots().filter(pk=slot.pk).exists():
+                return JsonResponse({"error": "该时段当前不可预约，请重新查询"}, status=409)
+            Reservation.objects.create(student=student, slot=slot)
     except IntegrityError as error:
         # The reservation table's only application-level unique constraint is on occupancy.
         if getattr(error.__cause__, "sqlite_errorcode", None) != SQLITE_CONSTRAINT_UNIQUE:
