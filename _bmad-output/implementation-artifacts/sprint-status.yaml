@@ -58,7 +58,7 @@ sprints:
       - story: 3-3-prevent-cross-student-access
       - story: 3-4-reproduce-acceptance-from-empty-database
       - story: 1-4-verify-query-performance
-    pending_changes: "其余老师确认的变更待补入和排序"
+    change_outcome: "实验 B 的状态筛选已完成。管理员端交付扩展见冲刺 3。"
 
   - sprint: 3
     goal: "交付扩展：管理员审核与器材管理"

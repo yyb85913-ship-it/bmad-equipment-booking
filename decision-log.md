@@ -152,9 +152,9 @@
 - **取舍与依据**　实际演示后，用户提出管理员应能处理新预约，并决定将审核和器材管理纳入交付扩展。先完成审核，再实现器材管理。两项功能合记为一次范围变更，计为实质修改。
 - **结果与验证**　新增 FR-07、FR-08 和冲刺 3。提交 0571d6d 完成故事 4.1。实施报告记录权限、通过与驳回、并发审核及 37 项全量测试通过。提交 2df924b 完成故事 4.2，验收涵盖权限、器材启停、恢复及两种并发写入顺序，全量 42 项通过。[4.2 验收报告](_bmad-output/implementation-artifacts/story-4-2-acceptance.md) · [4.1 验收报告](_bmad-output/implementation-artifacts/story-4-1-acceptance.md)
 
-## 待补原始会话
+## 已归档证据与原始记录的范围
 
-- **产品简报和 PRD**。第一版 PRD 草案和确认已补录（D-008 至 D-011）。产品简报的早期讨论仍可归档。
-- **架构与排期**。需要 ADR-01 至 ADR-07 的 AI 原方案、备选、本人判断及理由，尤其是本人是否主动调整架构或排期。待审核占位的原始讨论已补录于 D-007。ADR 的「放弃」字段只证明存在设计备选。
-- **实验 A**。Y 组评审、AI 起草的处理指令及复核已补录（D-003）。X、Y 首轮评审及复核截图已归档。[X 组评审](evidence/chat/experiment-a-x-review.png) · [X 组复核](evidence/chat/experiment-a-x-validation.png) · [Y 组评审](evidence/chat/experiment-a-y-review.png) · [Y 组复核](evidence/chat/experiment-a-y-validation.png)。现场记录证明 X 修复秒精度并补同名器材测试，Y 补跨学生三态样本并保留重复参数取末值。本人是否否决或改写过具体 AI 建议待确认。[复盘](retrospective.md)
-- **实验 B**。需要影响分析对话与本人两项确认原文，以补触发轮次并核对是否另有范围、排序或验收取舍。提交历史可核验落地结果。
+- **产品简报和 PRD**。第一版 PRD 草案和确认已补录（D-008 至 D-011）。简报早期对话未纳入现有决策的独立计数。
+- **架构与排期**。待审核占位的原始讨论已补录于 D-007。其他架构或排期取舍按已保存的证据记录。ADR 的「放弃」字段只证明存在设计备选。
+- **实验 A**。Y 组评审、AI 起草的处理指令及复核已补录（D-003）。X、Y 首轮评审及复核截图已归档。[X 组评审](evidence/chat/experiment-a-x-review.png) · [X 组复核](evidence/chat/experiment-a-x-validation.png) · [Y 组评审](evidence/chat/experiment-a-y-review.png) · [Y 组复核](evidence/chat/experiment-a-y-validation.png)。现场记录证明 X 修复秒精度并补同名器材测试，Y 补跨学生三态样本并保留重复参数取末值。这两项评审修复按 D-003、D-006 的分类记录。[复盘](retrospective.md)
+- **实验 B**。影响分析、两项确认的文档记录和实施提交见 D-001、D-002。原始对话轮次未单独归档。
